@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"><script type="text/javascript" src="Kumon%20Number%20Board_files/kqBH798jVJs1fJ5eyeBQg9KoS__j2o-4AiRgSd9Jgre3mQtU3r5m_sc33t0cdnJr"></script><link type="text/css" rel="stylesheet" href="/d3p5N5QnXpDIOep4LHxZ6n8gh_COfcisOILa5hHmcgMTjvwkyjStrnRZSD5WWbg3ykSHwL6rfWhyznHHUE3BXXUReveTTmH6cV8QJQzvfTBOGh0_dRPYqZ1iqNUJVEd0f9_GZ9QYgA3i70CG63nts77TDX5IUm4Y6TdsnUJdaeISmj24o0a0eQl4xyda1G_WZjKSm2om-AXghHGMAHVr8LJ5JanTRF8D2gEMxVDDxiW_uvXHSO5zhBc_XhlOnilpmT-b6TsEkA9-kQVJRMPZw04VXuhUHwGdUnrt81F1ts46tMsgEjbbnahJliePr_Dn8fhfh9wdPAEaVojphbUg0TJxXPeh3F4peHCpW9-GGDt-TOQ5qGQp2K0ZWanTbRUDjhCKFlwzXTvLU74">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kumon Number Board</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0ece0; min-height: 100vh; }
+  #app { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { text-align: center; color: #5a3e28; font-size: 1.8em; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #8a6a50; font-size: 0.9em; margin-bottom: 16px; }
+
+  select, input[type=text], input[type=number], button {
+    padding: 7px 12px; border-radius: 8px; border: 2px solid #c9a87c;
+    font-size: 0.95em; background: white; cursor: pointer;
+  }
+  button { background: #e07840; color: white; border-color: #e07840; font-weight: 700; transition: background 0.2s; }
+  button:hover { background: #c05820; }
+  button.secondary { background: #7a9abf; border-color: #7a9abf; }
+  button.secondary:hover { background: #5a7a9f; }
+  button.green { background: #27ae60; border-color: #27ae60; }
+  button.green:hover { background: #1e8449; }
+  button.danger { background: #c0392b; border-color: #c0392b; }
+  button.danger:hover { background: #922b21; }
+  button:disabled { background: #ccc; border-color: #ccc; cursor: default; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-bottom: 14px; }
+  .controls label { font-weight: 600; color: #5a3e28; }
+
+  .status-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+    background: white; border-radius: 12px; padding: 10px 16px;
+    margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .stat { text-align: center; }
+  .stat .val { font-size: 1.4em; font-weight: 800; color: #e07840; }
+  .stat .lbl { font-size: 0.75em; color: #999; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  #board-wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  #board {
+    display: grid; background: #d4c4a8; border-radius: 12px;
+    padding: 10px; gap: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .cell {
+    width: 54px; height: 54px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1em; font-weight: 800; color: white;
+    border: 3px solid rgba(255,255,255,0.4);
+    transition: transform 0.1s; user-select: none; cursor: pointer;
+  }
+  .cell.empty { background: #b8a888 !important; border: 3px dashed #8a7860; color: transparent; }
+  .cell.odd-low  { background: #f4a7b9; }
+  .cell.even-low { background: #a7c8f4; }
+  .cell.odd-high { background: #e05c7a; }
+  .cell.even-high{ background: #3a7bd5; }
+  .cell.placed   { transform: scale(1.05); box-shadow: 0 0 8px rgba(0,200,0,0.6); }
+  .cell.wrong    { animation: shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+  #tray-wrap { margin-top: 10px; }
+  #tray-wrap h3 { color: #5a3e28; margin-bottom: 6px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+  #tray {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    background: #e8e0d0; border-radius: 12px; padding: 10px;
+    max-width: 620px; min-height: 68px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .tile {
+    width: 48px; height: 48px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.95em; font-weight: 800; color: white;
+    cursor: pointer; border: 3px solid rgba(255,255,255,0.5);
+    transition: transform 0.15s, box-shadow 0.15s; user-select: none;
+  }
+  .tile.odd-low   { background: #f4a7b9; }
+  .tile.even-low  { background: #a7c8f4; }
+  .tile.odd-high  { background: #e05c7a; }
+  .tile.even-high { background: #3a7bd5; }
+  .tile:hover { transform: scale(1.1); box-shadow: 0 4px 10px rgba(0,0,0,0.25); }
+  .tile.selected { border: 3px solid #ffd700 !important; transform: scale(1.15); box-shadow: 0 0 12px rgba(255,215,0,0.8); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.8em; color: #5a3e28; }
+  .legend-swatch { width: 18px; height: 18px; border-radius: 4px; }
+
+  #leaderboard { background: white; border-radius: 12px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); min-width: 240px; max-width: 320px; }
+  #leaderboard h2 { color: #5a3e28; font-size: 1em; margin-bottom: 10px; text-align: center; }
+  #lb-table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+  #lb-table th { background: #f0ece0; color: #5a3e28; padding: 5px 4px; text-align: left; }
+  #lb-table td { padding: 5px 4px; border-bottom: 1px solid #eee; }
+  #lb-table tr.highlight td { background: #fff8e1; font-weight: 700; }
+  .no-records { color: #999; text-align: center; padding: 12px; font-size: 0.85em; }
+
+  #student-panel {
+    background: white; border-radius: 12px; padding: 12px 16px;
+    margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+  }
+  #student-panel label { font-weight: 700; color: #5a3e28; }
+
+  #data-panel {
+    background: #eaf4ea; border: 2px solid #a8d5a2; border-radius: 12px;
+    padding: 10px 16px; margin-bottom: 12px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+  }
+  #data-panel span { font-size: 0.85em; color: #2e7d32; font-weight: 600; }
+
+  #modal { display:none; position:fixed; top:0;left:0;width:100%;height:100%;
+    background:rgba(0,0,0,0.5); z-index:100; align-items:center; justify-content:center; }
+  #modal.show { display:flex; }
+  #modal-box { background:white; border-radius:16px; padding:28px 32px; text-align:center;
+    max-width:360px; width:90%; box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+  #modal-box h2 { color: #e07840; font-size: 1.6em; margin-bottom: 8px; }
+  #modal-box .big-time { font-size: 2.5em; font-weight: 900; color: #5a3e28; margin: 10px 0; }
+  #modal-box .pb-badge { background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px;
+    padding: 6px 12px; display:inline-block; margin-bottom:12px; font-weight:700; color:#856404; }
+  #modal-box button { margin-top: 10px; width: 100%; }
+
+  @media(max-width:600px) {
+    .cell { width: 38px; height: 38px; font-size: 0.75em; }
+    .tile { width: 36px; height: 36px; font-size: 0.75em; }
+    #leaderboard { max-width: 100%; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🔢 Kumon Number Board</h1>
+  <p class="subtitle">Place the tiles in the correct order as fast as you can!</p>
+
+  <!-- Student Panel -->
+  <div id="student-panel">
+    <label>👤 Student:</label>
+    <select id="student-select" onchange="switchStudent()"><option value="" selected="selected">No students yet</option></select>
+    <input type="text" id="new-name" placeholder="Name..." style="width:110px">
+    <input type="number" id="new-age" placeholder="Age" min="2" max="18" style="width:65px">
+    <button onclick="addStudent()">+ Add</button>
+    <button class="danger" onclick="removeStudent()" title="Remove student">🗑</button>
+  </div>
+
+  <!-- Data / Sync Panel -->
+  <div id="data-panel">
+    <span>💾 Data stored in this browser</span>
+    <button class="green" onclick="exportData()">⬇ Export Save File</button>
+    <button class="secondary" onclick="document.getElementById('import-file').click()">⬆ Import Save File</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <label>Board:</label>
+    <select id="board-size" onchange="resetGame()">
+      <option value="30">1 – 30</option>
+      <option value="50">1 – 50</option>
+      <option value="100" selected="selected">1 – 100</option>
+    </select>
+    <label>Mode:</label>
+    <select id="mode" onchange="resetGame()">
+      <option value="normal" selected="selected">Normal (numbered board)</option>
+      <option value="blank">Blank (hard mode)</option>
+    </select>
+    <button onclick="startGame()" id="btn-start">▶ Start</button>
+    <button class="secondary" onclick="resetGame()">↺ Reset</button>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-swatch" style="background:#f4a7b9"></div>Odd 1–50</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:#e05c7a"></div>Odd 51–100</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:#a7c8f4"></div>Even 1–50</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:#3a7bd5"></div>Even 51–100</div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="stat"><div class="val" id="stat-time">0.0s</div><div class="lbl">Time</div></div>
+    <div class="stat"><div class="val" id="stat-placed">0</div><div class="lbl">Placed</div></div>
+    <div class="stat"><div class="val" id="stat-remaining">100</div><div class="lbl">Remaining</div></div>
+    <div class="stat"><div class="val" id="stat-pb">–</div><div class="lbl">Personal Best</div></div>
+    <div class="stat"><div class="val" id="stat-errors">0</div><div class="lbl">Errors</div></div>
+  </div>
+
+  <!-- Board + Leaderboard -->
+  <div id="board-wrap">
+    <div>
+      <div id="board" style="grid-template-columns: repeat(10, 1fr);"><div class="cell odd-low" data-n="1">1</div><div class="cell even-low" data-n="2">2</div><div class="cell odd-low" data-n="3">3</div><div class="cell even-low" data-n="4">4</div><div class="cell odd-low" data-n="5">5</div><div class="cell even-low" data-n="6">6</div><div class="cell odd-low" data-n="7">7</div><div class="cell even-low" data-n="8">8</div><div class="cell odd-low" data-n="9">9</div><div class="cell even-low" data-n="10">10</div><div class="cell odd-low" data-n="11">11</div><div class="cell even-low" data-n="12">12</div><div class="cell odd-low" data-n="13">13</div><div class="cell even-low" data-n="14">14</div><div class="cell odd-low" data-n="15">15</div><div class="cell even-low" data-n="16">16</div><div class="cell odd-low" data-n="17">17</div><div class="cell even-low" data-n="18">18</div><div class="cell odd-low" data-n="19">19</div><div class="cell even-low" data-n="20">20</div><div class="cell odd-low" data-n="21">21</div><div class="cell even-low" data-n="22">22</div><div class="cell odd-low" data-n="23">23</div><div class="cell even-low" data-n="24">24</div><div class="cell odd-low" data-n="25">25</div><div class="cell even-low" data-n="26">26</div><div class="cell odd-low" data-n="27">27</div><div class="cell even-low" data-n="28">28</div><div class="cell odd-low" data-n="29">29</div><div class="cell even-low" data-n="30">30</div><div class="cell odd-low" data-n="31">31</div><div class="cell even-low" data-n="32">32</div><div class="cell odd-low" data-n="33">33</div><div class="cell even-low" data-n="34">34</div><div class="cell odd-low" data-n="35">35</div><div class="cell even-low" data-n="36">36</div><div class="cell odd-low" data-n="37">37</div><div class="cell even-low" data-n="38">38</div><div class="cell odd-low" data-n="39">39</div><div class="cell even-low" data-n="40">40</div><div class="cell odd-low" data-n="41">41</div><div class="cell even-low" data-n="42">42</div><div class="cell odd-low" data-n="43">43</div><div class="cell even-low" data-n="44">44</div><div class="cell odd-low" data-n="45">45</div><div class="cell even-low" data-n="46">46</div><div class="cell odd-low" data-n="47">47</div><div class="cell even-low" data-n="48">48</div><div class="cell odd-low" data-n="49">49</div><div class="cell even-low" data-n="50">50</div><div class="cell odd-high" data-n="51">51</div><div class="cell even-high" data-n="52">52</div><div class="cell odd-high" data-n="53">53</div><div class="cell even-high" data-n="54">54</div><div class="cell odd-high" data-n="55">55</div><div class="cell even-high" data-n="56">56</div><div class="cell odd-high" data-n="57">57</div><div class="cell even-high" data-n="58">58</div><div class="cell odd-high" data-n="59">59</div><div class="cell even-high" data-n="60">60</div><div class="cell odd-high" data-n="61">61</div><div class="cell even-high" data-n="62">62</div><div class="cell odd-high" data-n="63">63</div><div class="cell even-high" data-n="64">64</div><div class="cell odd-high" data-n="65">65</div><div class="cell even-high" data-n="66">66</div><div class="cell odd-high" data-n="67">67</div><div class="cell even-high" data-n="68">68</div><div class="cell odd-high" data-n="69">69</div><div class="cell even-high" data-n="70">70</div><div class="cell odd-high" data-n="71">71</div><div class="cell even-high" data-n="72">72</div><div class="cell odd-high" data-n="73">73</div><div class="cell even-high" data-n="74">74</div><div class="cell odd-high" data-n="75">75</div><div class="cell even-high" data-n="76">76</div><div class="cell odd-high" data-n="77">77</div><div class="cell even-high" data-n="78">78</div><div class="cell odd-high" data-n="79">79</div><div class="cell even-high" data-n="80">80</div><div class="cell odd-high" data-n="81">81</div><div class="cell even-high" data-n="82">82</div><div class="cell odd-high" data-n="83">83</div><div class="cell even-high" data-n="84">84</div><div class="cell odd-high" data-n="85">85</div><div class="cell even-high" data-n="86">86</div><div class="cell odd-high" data-n="87">87</div><div class="cell even-high" data-n="88">88</div><div class="cell odd-high" data-n="89">89</div><div class="cell even-high" data-n="90">90</div><div class="cell odd-high" data-n="91">91</div><div class="cell even-high" data-n="92">92</div><div class="cell odd-high" data-n="93">93</div><div class="cell even-high" data-n="94">94</div><div class="cell odd-high" data-n="95">95</div><div class="cell even-high" data-n="96">96</div><div class="cell odd-high" data-n="97">97</div><div class="cell even-high" data-n="98">98</div><div class="cell odd-high" data-n="99">99</div><div class="cell even-high" data-n="100">100</div></div>
+      <div id="tray-wrap">
+        <h3>Tile Tray – click a tile, then click its position on the board</h3>
+        <div id="tray"><div class="tile even-low" data-n="20" id="tile-20">20</div><div class="tile even-low" data-n="2" id="tile-2">2</div><div class="tile odd-low" data-n="1" id="tile-1">1</div><div class="tile even-low" data-n="4" id="tile-4">4</div><div class="tile even-low" data-n="10" id="tile-10">10</div><div class="tile odd-low" data-n="5" id="tile-5">5</div><div class="tile odd-low" data-n="19" id="tile-19">19</div><div class="tile odd-low" data-n="17" id="tile-17">17</div><div class="tile even-low" data-n="18" id="tile-18">18</div><div class="tile odd-low" data-n="3" id="tile-3">3</div><div class="tile even-low" data-n="24" id="tile-24">24</div><div class="tile even-low" data-n="6" id="tile-6">6</div><div class="tile even-low" data-n="22" id="tile-22">22</div><div class="tile odd-low" data-n="21" id="tile-21">21</div><div class="tile odd-low" data-n="9" id="tile-9">9</div><div class="tile odd-low" data-n="23" id="tile-23">23</div><div class="tile odd-low" data-n="11" id="tile-11">11</div><div class="tile even-low" data-n="8" id="tile-8">8</div><div class="tile even-low" data-n="26" id="tile-26">26</div><div class="tile even-low" data-n="12" id="tile-12">12</div><div class="tile odd-low" data-n="27" id="tile-27">27</div><div class="tile even-low" data-n="28" id="tile-28">28</div><div class="tile odd-low" data-n="7" id="tile-7">7</div><div class="tile odd-low" data-n="25" id="tile-25">25</div><div class="tile even-low" data-n="16" id="tile-16">16</div><div class="tile even-low" data-n="14" id="tile-14">14</div><div class="tile odd-low" data-n="13" id="tile-13">13</div><div class="tile odd-low" data-n="15" id="tile-15">15</div><div class="tile even-low" data-n="30" id="tile-30">30</div><div class="tile odd-low" data-n="29" id="tile-29">29</div><div class="tile odd-low" data-n="31" id="tile-31">31</div><div class="tile even-low" data-n="32" id="tile-32">32</div><div class="tile even-low" data-n="36" id="tile-36">36</div><div class="tile odd-low" data-n="35" id="tile-35">35</div><div class="tile even-low" data-n="34" id="tile-34">34</div><div class="tile odd-low" data-n="33" id="tile-33">33</div><div class="tile even-low" data-n="40" id="tile-40">40</div><div class="tile even-low" data-n="38" id="tile-38">38</div><div class="tile odd-low" data-n="39" id="tile-39">39</div><div class="tile odd-low" data-n="37" id="tile-37">37</div><div class="tile even-low" data-n="42" id="tile-42">42</div><div class="tile even-low" data-n="48" id="tile-48">48</div><div class="tile odd-low" data-n="43" id="tile-43">43</div><div class="tile even-low" data-n="46" id="tile-46">46</div><div class="tile odd-low" data-n="47" id="tile-47">47</div><div class="tile odd-low" data-n="45" id="tile-45">45</div><div class="tile odd-low" data-n="41" id="tile-41">41</div><div class="tile even-low" data-n="44" id="tile-44">44</div><div class="tile odd-high" data-n="51" id="tile-51">51</div><div class="tile even-low" data-n="50" id="tile-50">50</div><div class="tile even-high" data-n="58" id="tile-58">58</div><div class="tile odd-high" data-n="57" id="tile-57">57</div><div class="tile odd-high" data-n="53" id="tile-53">53</div><div class="tile odd-high" data-n="55" id="tile-55">55</div><div class="tile odd-low" data-n="49" id="tile-49">49</div><div class="tile odd-high" data-n="59" id="tile-59">59</div><div class="tile even-high" data-n="52" id="tile-52">52</div><div class="tile even-high" data-n="60" id="tile-60">60</div><div class="tile even-high" data-n="62" id="tile-62">62</div><div class="tile even-high" data-n="54" id="tile-54">54</div><div class="tile odd-high" data-n="61" id="tile-61">61</div><div class="tile even-high" data-n="56" id="tile-56">56</div><div class="tile even-high" data-n="64" id="tile-64">64</div><div class="tile odd-high" data-n="63" id="tile-63">63</div><div class="tile odd-high" data-n="65" id="tile-65">65</div><div class="tile even-high" data-n="80" id="tile-80">80</div><div class="tile even-high" data-n="100" id="tile-100">100</div><div class="tile odd-high" data-n="97" id="tile-97">97</div><div class="tile even-high" data-n="98" id="tile-98">98</div><div class="tile odd-high" data-n="71" id="tile-71">71</div><div class="tile odd-high" data-n="99" id="tile-99">99</div><div class="tile even-high" data-n="78" id="tile-78">78</div><div class="tile odd-high" data-n="73" id="tile-73">73</div><div class="tile odd-high" data-n="67" id="tile-67">67</div><div class="tile even-high" data-n="72" id="tile-72">72</div><div class="tile odd-high" data-n="75" id="tile-75">75</div><div class="tile even-high" data-n="74" id="tile-74">74</div><div class="tile even-high" data-n="68" id="tile-68">68</div><div class="tile even-high" data-n="66" id="tile-66">66</div><div class="tile even-high" data-n="70" id="tile-70">70</div><div class="tile even-high" data-n="76" id="tile-76">76</div><div class="tile odd-high" data-n="69" id="tile-69">69</div><div class="tile odd-high" data-n="77" id="tile-77">77</div><div class="tile odd-high" data-n="79" id="tile-79">79</div><div class="tile even-high" data-n="94" id="tile-94">94</div><div class="tile odd-high" data-n="93" id="tile-93">93</div><div class="tile odd-high" data-n="83" id="tile-83">83</div><div class="tile odd-high" data-n="89" id="tile-89">89</div><div class="tile odd-high" data-n="95" id="tile-95">95</div><div class="tile even-high" data-n="82" id="tile-82">82</div><div class="tile odd-high" data-n="81" id="tile-81">81</div><div class="tile even-high" data-n="92" id="tile-92">92</div><div class="tile even-high" data-n="96" id="tile-96">96</div><div class="tile odd-high" data-n="85" id="tile-85">85</div><div class="tile even-high" data-n="84" id="tile-84">84</div><div class="tile even-high" data-n="86" id="tile-86">86</div><div class="tile odd-high" data-n="87" id="tile-87">87</div><div class="tile even-high" data-n="88" id="tile-88">88</div><div class="tile even-high" data-n="90" id="tile-90">90</div><div class="tile odd-high" data-n="91" id="tile-91">91</div></div>
+      </div>
+    </div>
+    <div id="leaderboard">
+      <h2>🏆 Leaderboard</h2>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+        <label style="font-size:0.8em;color:#5a3e28">Board:</label>
+        <select id="lb-filter" onchange="renderLeaderboard()" style="font-size:0.8em;padding:4px 8px">
+          <option value="30">1–30</option>
+          <option value="50">1–50</option>
+          <option value="100" selected="selected">1–100</option>
+        </select>
+      </div>
+      <div id="lb-body"><p class="no-records">No records yet.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Completion Modal -->
+<div id="modal">
+  <div id="modal-box">
+    <h2>🎉 Well Done!</h2>
+    <p id="modal-student"></p>
+    <div class="big-time" id="modal-time"></div>
+    <div id="modal-pb" class="pb-badge" style="display:none"></div>
+    <p id="modal-errors"></p>
+    <button onclick="closeModal()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// =============================================
+//  DATA — stored in localStorage
+// =============================================
+// Structure: { students: [{id,name,age}], attempts: [{studentId,name,age,boardSize,time,errors,ageAtAttempt,date}] }
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('kumon_data') || 'null') || { students: [], attempts: [] }; }
+  catch(e) { return { students: [], attempts: [] }; }
+}
+function saveData() { localStorage.setItem('kumon_data', JSON.stringify(db)); }
+
+let db = loadData();
+let currentStudent = db.students.length > 0 ? db.students[0] : null;
+
+// =============================================
+//  EXPORT / IMPORT
+// =============================================
+function exportData() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kumon_board_save_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.students || !imported.attempts) { alert('Invalid save file.'); return; }
+      // Merge: add any students/attempts not already present
+      imported.students.forEach(s => {
+        if (!db.students.find(x => x.id === s.id)) db.students.push(s);
+      });
+      imported.attempts.forEach(a => {
+        // avoid duplicates by checking all fields
+        const exists = db.attempts.find(x =>
+          x.studentId === a.studentId && x.date === a.date && x.time === a.time && x.boardSize === a.boardSize
+        );
+        if (!exists) db.attempts.push(a);
+      });
+      saveData();
+      currentStudent = db.students.length > 0 ? db.students[0] : null;
+      renderStudentSelect();
+      updatePBDisplay();
+      renderLeaderboard();
+      alert('Import successful! ' + imported.students.length + ' student(s) merged.');
+    } catch(err) { alert('Could not read file: ' + err.message); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// =============================================
+//  STUDENTS
+// =============================================
+function nextId() { return Date.now() + Math.random(); }
+
+function renderStudentSelect() {
+  const sel = document.getElementById('student-select');
+  if (db.students.length === 0) {
+    sel.innerHTML = '<option value="">No students yet</option>';
+    return;
+  }
+  sel.innerHTML = db.students.map(s =>
+    `<option value="${s.id}" ${currentStudent && s.id===currentStudent.id?'selected':''}>${s.name} (age ${s.age})</option>`
+  ).join('');
+}
+
+function switchStudent() {
+  const id = parseFloat(document.getElementById('student-select').value);
+  currentStudent = db.students.find(s => s.id === id) || null;
+  updatePBDisplay();
+  renderLeaderboard();
+}
+
+function addStudent() {
+  const name = document.getElementById('new-name').value.trim();
+  const age  = parseInt(document.getElementById('new-age').value);
+  if (!name) { alert('Please enter a name.'); return; }
+  if (!age || age < 2 || age > 18) { alert('Please enter an age between 2 and 18.'); return; }
+  const student = { id: nextId(), name, age };
+  db.students.push(student);
+  db.students.sort((a,b) => a.name.localeCompare(b.name));
+  currentStudent = student;
+  saveData();
+  renderStudentSelect();
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-age').value = '';
+  updatePBDisplay();
+  renderLeaderboard();
+}
+
+function removeStudent() {
+  if (!currentStudent) return;
+  if (!confirm(`Remove ${currentStudent.name} and all their records?`)) return;
+  db.attempts = db.attempts.filter(a => a.studentId !== currentStudent.id);
+  db.students = db.students.filter(s => s.id !== currentStudent.id);
+  currentStudent = db.students.length > 0 ? db.students[0] : null;
+  saveData();
+  renderStudentSelect();
+  updatePBDisplay();
+  renderLeaderboard();
+}
+
+// =============================================
+//  GAME
+// =============================================
+let gameActive=false, startTime=null, timerInterval=null;
+let boardSize=100, selectedTile=null, placedNumbers=new Set(), errorCount=0;
+
+function tileClass(n) {
+  if (n%2===1) return n<=50?'odd-low':'odd-high';
+  return n<=50?'even-low':'even-high';
+}
+function getBoardSize() { return parseInt(document.getElementById('board-size').value); }
+function getMode()      { return document.getElementById('mode').value; }
+
+function resetGame() {
+  clearInterval(timerInterval);
+  gameActive=false; selectedTile=null; placedNumbers=new Set(); errorCount=0;
+  boardSize=getBoardSize();
+  document.getElementById('stat-time').textContent='0.0s';
+  document.getElementById('stat-placed').textContent='0';
+  document.getElementById('stat-remaining').textContent=boardSize;
+  document.getElementById('stat-errors').textContent='0';
+  document.getElementById('btn-start').disabled=false;
+  updatePBDisplay();
+  renderBoard();
+  renderTray();
+  document.getElementById('lb-filter').value=boardSize;
+  renderLeaderboard();
+}
+
+function renderBoard() {
+  const board=document.getElementById('board');
+  const cols=boardSize===30?5:10;
+  board.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  board.innerHTML='';
+  const mode=getMode();
+  for(let n=1;n<=boardSize;n++){
+    const cell=document.createElement('div');
+    cell.className='cell '+(mode==='blank'?'empty':tileClass(n));
+    cell.dataset.n=n;
+    if(mode!=='blank') cell.textContent=n;
+    cell.addEventListener('click',()=>onCellClick(n,cell));
+    board.appendChild(cell);
+  }
+}
+
+function renderTray() {
+  const tray=document.getElementById('tray');
+  tray.innerHTML='';
+  const nums=Array.from({length:boardSize},(_,i)=>i+1).sort(()=>Math.random()-0.5);
+  nums.forEach(n=>{
+    const tile=document.createElement('div');
+    tile.className='tile '+tileClass(n);
+    tile.dataset.n=n; tile.textContent=n; tile.id='tile-'+n;
+    tile.addEventListener('click',()=>onTileClick(n,tile));
+    tray.appendChild(tile);
+  });
+}
+
+function startGame() {
+  if(gameActive||!currentStudent){ if(!currentStudent) alert('Please add or select a student first.'); return; }
+  gameActive=true; startTime=Date.now();
+  document.getElementById('btn-start').disabled=true;
+  timerInterval=setInterval(updateTimer,100);
+}
+
+function updateTimer() {
+  if(!gameActive) return;
+  document.getElementById('stat-time').textContent=((Date.now()-startTime)/1000).toFixed(1)+'s';
+}
+
+function onTileClick(n,tile) {
+  if(!gameActive) return;
+  document.querySelectorAll('.tile.selected').forEach(t=>t.classList.remove('selected'));
+  if(selectedTile===n){selectedTile=null;return;}
+  selectedTile=n; tile.classList.add('selected');
+}
+
+function onCellClick(n,cell) {
+  if(!gameActive||selectedTile===null||placedNumbers.has(n)) return;
+  if(selectedTile===n){
+    placedNumbers.add(n);
+    cell.className='cell placed '+tileClass(n);
+    cell.textContent=n;
+    const tileEl=document.getElementById('tile-'+n);
+    if(tileEl) tileEl.remove();
+    selectedTile=null;
+    const placed=placedNumbers.size;
+    document.getElementById('stat-placed').textContent=placed;
+    document.getElementById('stat-remaining').textContent=boardSize-placed;
+    if(placed===boardSize) finishGame();
+  } else {
+    errorCount++;
+    document.getElementById('stat-errors').textContent=errorCount;
+    cell.classList.add('wrong');
+    setTimeout(()=>cell.classList.remove('wrong'),400);
+  }
+}
+
+function finishGame() {
+  clearInterval(timerInterval); gameActive=false;
+  const elapsed=parseFloat(((Date.now()-startTime)/1000).toFixed(1));
+  const attempt={
+    studentId: currentStudent.id,
+    name: currentStudent.name,
+    age: currentStudent.age,
+    ageAtAttempt: currentStudent.age,
+    boardSize, time: elapsed, errors: errorCount,
+    date: new Date().toLocaleDateString('en-GB')
+  };
+  db.attempts.push(attempt);
+  saveData();
+
+  const pb=getPersonalBest(currentStudent.id, boardSize);
+  const isNewPB = pb===null || elapsed<=pb;
+  updatePBDisplay();
+  renderLeaderboard();
+
+  document.getElementById('modal-student').textContent=`${currentStudent.name} (age ${currentStudent.age}) – Board 1–${boardSize}`;
+  document.getElementById('modal-time').textContent=elapsed+'s';
+  document.getElementById('modal-errors').textContent=`Errors: ${errorCount}`;
+  const pbEl=document.getElementById('modal-pb');
+  if(isNewPB){pbEl.style.display='inline-block';pbEl.textContent='🏅 New Personal Best!';}
+  else{pbEl.style.display='none';}
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  resetGame();
+}
+
+function getPersonalBest(studentId, size) {
+  const times=db.attempts.filter(a=>a.studentId===studentId&&a.boardSize===size).map(a=>a.time);
+  return times.length>0?Math.min(...times):null;
+}
+
+function updatePBDisplay() {
+  if(!currentStudent){document.getElementById('stat-pb').textContent='–';return;}
+  const pb=getPersonalBest(currentStudent.id,getBoardSize());
+  document.getElementById('stat-pb').textContent=pb!==null?pb+'s':'–';
+}
+
+// =============================================
+//  LEADERBOARD
+// =============================================
+function renderLeaderboard() {
+  const size=parseInt(document.getElementById('lb-filter').value);
+  const tbody=document.getElementById('lb-body');
+  const map={};
+  db.attempts.filter(a=>a.boardSize===size).forEach(a=>{
+    const sid=a.studentId;
+    if(!map[sid]||a.time<map[sid].time){
+      map[sid]={name:a.name, age:a.ageAtAttempt, time:a.time, errors:a.errors, attempts:0};
+    }
+  });
+  db.attempts.filter(a=>a.boardSize===size).forEach(a=>{
+    if(map[a.studentId]) map[a.studentId].attempts++;
+  });
+  const rows=Object.values(map).sort((a,b)=>a.time-b.time);
+  if(rows.length===0){tbody.innerHTML='<p class="no-records">No records yet.</p>';return;}
+  const medals=['🥇','🥈','🥉'];
+  let html=`<table id="lb-table"><thead><tr><th></th><th>Name</th><th>Age</th><th>Best</th><th>Err</th><th>Tries</th></tr></thead><tbody>`;
+  rows.forEach((r,i)=>{
+    const isCurrent=currentStudent&&r.name===currentStudent.name;
+    html+=`<tr class="${isCurrent?'highlight':''}"><td>${medals[i]||(i+1)}</td><td>${r.name}</td><td>${r.age}</td><td>${r.time}s</td><td>${r.errors}</td><td>${r.attempts}</td></tr>`;
+  });
+  html+='</tbody></table>';
+  tbody.innerHTML=html;
+}
+
+// =============================================
+//  INIT
+// =============================================
+renderStudentSelect();
+resetGame();
+</script>
+
+<bjq-qpolbtckrhux></bjq-qpolbtckrhux></body></html>
